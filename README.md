@@ -1,8 +1,12 @@
 # Blipr GitHub Action
 
+[![release](https://img.shields.io/github/v/release/applogico/blipr-action)](https://github.com/applogico/blipr-action/releases)
+[![CI](https://github.com/applogico/blipr-action/actions/workflows/ci.yml/badge.svg)](https://github.com/applogico/blipr-action/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/github/license/applogico/blipr-action)](./LICENSE)
+
 Send a [Blipr](https://apps.apple.com/us/app/blipr-notifications/id6785094245) push notification from your CI — **curl your phone.**
 
-Subscribe to a topic in the Blipr app, then have any workflow publish to it. Priority 4–5 alerts arrive as Time-Sensitive, so the one that matters breaks through Focus and Do Not Disturb.
+Subscribe to a topic in the Blipr app, then have any workflow publish to it. Priority 5 alerts arrive as Time-Sensitive, so the one that matters breaks through Focus and Do Not Disturb.
 
 It's a composite action: just `curl`, no build step, runs on any GitHub-hosted or self-hosted runner.
 
@@ -16,6 +20,8 @@ It's a composite action: just `curl`, no build step, runs on any GitHub-hosted o
 ```
 
 That's the whole thing. `topic` is the only required input.
+
+The topic has to exist first: on blipr.dev you create it by signing in to the Blipr app and subscribing to the name, and publishing to a name that does not exist returns 404. A self-hosted notify server still creates the topic on the first publish.
 
 ## Notify on failure
 
@@ -57,10 +63,10 @@ jobs:
 
 | Input      | Required | Default            | Description |
 |------------|----------|--------------------|-------------|
-| `topic`    | **yes**  | —                  | Topic to publish to. `A–Z a–z 0–9 - _`, ≤64 chars. Anyone who knows the name can publish — keep sensitive topics unguessable. |
+| `topic`    | **yes**  | —                  | Topic to publish to. Must already exist. `A–Z a–z 0–9 - _`, ≤64 chars. Anyone who knows the name can publish — keep sensitive topics unguessable. |
 | `message`  | no       | run summary        | Message body. Defaults to `"<workflow> on <repo> (run #<n>)"`. |
 | `title`    | no       | —                  | Notification title. |
-| `priority` | no       | `default` (3)      | `1`–`5`, or `min`/`low`/`default`/`high`/`max`/`urgent`. 4–5 are Time-Sensitive. |
+| `priority` | no       | `default` (3)      | `1`–`5`, or `min`/`low`/`default`/`high`/`max`/`urgent`. 5 is Time-Sensitive. |
 | `tags`     | no       | —                  | Comma-separated tags / emoji shortcodes, e.g. `rocket,white_check_mark`. |
 | `click`    | no       | this workflow run  | URL to open when the notification is tapped. |
 | `icon`     | no       | —                  | URL of an icon image to display. |
@@ -70,6 +76,8 @@ jobs:
 | `callback` | no       | —                  | URL POSTed the reply when it lands. |
 | `server`   | no       | `https://blipr.dev`| Base URL of the Blipr / notify server. Point at your own host to self-host. |
 | `dry_run`  | no       | `false`            | Print the request and exit without publishing. Handy for testing. |
+
+Every input except `message` travels as an HTTP header, and a header is a single line: a line break in one of those values is replaced with a space and noted as a warning in the log. Only `message` keeps its line breaks.
 
 ## Outputs
 
@@ -110,7 +118,7 @@ Point `server` at your own notify host:
 
 ## How it works
 
-The action `POST`s to `<server>/blip/<topic>` with the message as the raw body and metadata as `X-*` headers — the same [ntfy-style](https://ntfy.sh) contract the Blipr app publishes with. Publishing is public-by-topic: no token or API key required.
+The action `POST`s to `<server>/blip/<topic>` with the message as the raw body and metadata as `X-*` headers — the same [ntfy-style](https://ntfy.sh) contract the Blipr app publishes with. Publishing is public-by-topic: no token or API key is required to send to a topic that exists.
 
 ## License
 
